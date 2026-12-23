@@ -385,7 +385,7 @@ def analyze(
             author_hash=a,
             in_degree=int(in_w.get(a, 0)),
             out_degree=int(out_w.get(a, 0)),
-            partners=u.degree(a),
+            partners=cast(int, u.degree(a)),
             betweenness=round(betweenness[a], 6) if a in betweenness else None,
             closeness=round(cast(float, nx.closeness_centrality(u, u=a, wf_improved=True)), 6),
             pagerank=round(pagerank.get(a, 0.0), 6),
@@ -812,11 +812,13 @@ def to_gexf(edges: Iterable[WeightedEdge], membership: Mapping[str, int]) -> str
 def to_csv(edges: Iterable[WeightedEdge], membership: Mapping[str, int]) -> tuple[str, str]:
     """(nodes.csv, edges.csv) — format impor Gephi (Id/Label, Source/Target/Weight)."""
     g = build_graph(edges)
+    in_w = dict(g.in_degree(weight="weight"))
+    out_w = dict(g.out_degree(weight="weight"))
     node_lines = ["Id,Label,community,in_degree,out_degree"]
     for node in sorted(g.nodes):
         node_lines.append(
             f"{node},{str(node)[:12]},{membership.get(str(node), 0)},"
-            f"{int(g.in_degree(node, weight='weight'))},{int(g.out_degree(node, weight='weight'))}"
+            f"{int(in_w[node])},{int(out_w[node])}"
         )
     edge_lines = ["Source,Target,Type,Weight,reply,quote"]
     for a, b, d in sorted(g.edges(data=True), key=lambda t: (t[0], t[1])):
